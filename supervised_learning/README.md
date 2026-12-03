@@ -20,3 +20,7 @@ Confusion matrix, sensitivity, specificity, precision, F1 score
 ## Regularization
 
 L2 regularization cost, Dropout, early stopping
+
+## CNN
+
+Convolutional neural networks
