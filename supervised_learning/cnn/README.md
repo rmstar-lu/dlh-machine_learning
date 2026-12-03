@@ -8,3 +8,7 @@ A function that performs forward propagation over a convolutional layer of a neu
 ## `1-pool_foward.py`
 
 A function that performs forward propagation over a pooling layer of a neural network.
+
+## `5-lenet.py`
+
+A function that builds a modified version of the LeNet-5 architecture using keras.
