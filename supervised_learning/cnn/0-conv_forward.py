@@ -47,17 +47,18 @@ def conv_forward(A_prev, W, b, activation, padding="same", stride=(1, 1)):
         w_out = (w_prev - kw) // sw + 1
     _, h_in, w_in, c_in = padded.shape
 
-    def conv2d(img, filter):
+    def conv2d(img, filter, sh, sw):
         """ 2D convolution of img with filter """
         s = tuple(np.subtract(img.shape, filter.shape) + 1) + filter.shape
         as_strided = np.lib.stride_tricks.as_strided
-        img_s = as_strided(img, shape=s, strides=img.strides * 2)
+        img_s = as_strided(img, shape=s, strides=img.strides * 2)[::sh, ::sw]
         return (img_s * filter).sum(axis=(2, 3))
 
     out = np.zeros((m, h_out, w_out, c_new))
     for i in range(m):
         for j in range(c_new):
             for k in range(c_in):
-                out[i, :, :, j] += conv2d(padded[i, :, :, k], W[:, :, k, j])
+                out[i, :, :, j] += \
+                    conv2d(padded[i, :, :, k], W[:, :, k, j], sh, sw)
             out[i, :, :, j] = activation(out[i, :, :, j] + b[0, 0, 0, j])
     return out
