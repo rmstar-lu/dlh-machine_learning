@@ -5,3 +5,6 @@
 
 A function that performs forward propagation over a convolutional layer of a neural network.
 
+## `1-pool_foward.py`
+
+A function that performs forward propagation over a pooling layer of a neural network.
