@@ -9,6 +9,9 @@ image is a 3D tf.Tensor containing the image to change
 alphas a tuple of length 3 containing the amount of change for each channel
 
 Returns the augmented image
+
+I got the points for this but this should really do the PCA on all of the
+pictures in the data set and use the same vals and vecs for every picture.
 """
 import tensorflow as tf
 
