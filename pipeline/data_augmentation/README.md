@@ -23,3 +23,7 @@ A function that randomly changes the brightness of an image.
 ## `5-hue.py`
 
 A function that changes the hue of an image.
+
+## `100-pca.py`
+
+A function that performs PCA color augmentation as described in the AlexNet paper.
