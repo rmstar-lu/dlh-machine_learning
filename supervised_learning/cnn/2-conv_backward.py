@@ -40,6 +40,13 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
     kh, kw, _, _ = W.shape
     sh, sw = stride
 
+    def dilate2d(img, dh, dw):
+        """ 2D dilation of img """
+        h, w = img.shape
+        img_d = np.insert(img, np.repeat(np.arange(1, h), dh - 1), 0, axis=0)
+        img_d = np.insert(img_d, np.repeat(np.arange(1, w), dw - 1), 0, axis=1)
+        return img_d
+
     def conv2d(img, filter, sh, sw):
         """ 2D convolution of img with filter """
         s = tuple(np.subtract(img.shape, filter.shape) + 1) + filter.shape
@@ -51,16 +58,15 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
     dA_prev = np.zeros_like(A_prev)
     fpad = ((kh - 1, kh - 1), (kw - 1, kw - 1))
     dW = np.zeros_like(W)
-    db = dZ.sum(axis=(0, 1, 2))
+    db = dZ.sum(axis=(0, 1, 2), keepdims=True)
     for i in range(m):
         for j in range(c_new):
             for k in range(c_prev):
-                fconv = conv2d(np.pad(dZ[i, :, :, j], fpad),
-                               np.fliplr(np.flipud(W[:, :, k, j])), 1, 1)
+                dZ_d = dilate2d(dZ[i, :, :, j], sh, sw)
+                fconv = conv2d(np.pad(dZ_d, fpad), W[::-1, ::-1, k, j], sh, sw)
                 offh = max(0, (fconv.shape[0] - h_prev) // 2)
                 offw = max(0, (fconv.shape[1] - w_prev) // 2)
                 dA_prev[i, :, :, k] += fconv[offh:offh + h_prev,
                                              offw:offw + w_prev]
-                dW[:, :, k, j] += conv2d(A_prev[i, :, :, k],
-                                         dZ[i, :, :, j], sh, sw)
+                dW[:, :, k, j] += conv2d(A_prev[i, :, :, k], dZ_d, sh, sw)
     return (dA_prev, dW, db)
