@@ -56,7 +56,7 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
         for j in range(c_new):
             for k in range(c_prev):
                 fconv = conv2d(np.pad(dZ[i, :, :, j], fpad),
-                               np.fliplr(np.flipud(W[:, :, k, j])), sh, sw)
+                               np.fliplr(np.flipud(W[:, :, k, j])), 1, 1)
                 offh = max(0, (fconv.shape[0] - h_prev) // 2)
                 offw = max(0, (fconv.shape[1] - w_prev) // 2)
                 dA_prev[i, :, :, k] += fconv[offh:offh + h_prev,
