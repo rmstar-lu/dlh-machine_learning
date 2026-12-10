@@ -39,6 +39,18 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
     _, h_prev, w_prev, c_prev = A_prev.shape
     kh, kw, _, _ = W.shape
     sh, sw = stride
+    if padding == "same":
+        ph = np.array(divmod(sh * (h_prev - 1) - h_prev + kh, 2))
+        pw = np.array(divmod(sw * (w_prev - 1) - w_prev + kw, 2))
+        ph[1] += ph[0]
+        pw[1] += pw[0]
+        padded = np.pad(A_prev, ((0, 0), ph, pw, (0, 0)))
+        h_out, w_out = h_prev, w_prev
+    else:
+        padded = A_prev
+        h_out = (h_prev - kh) // sh + 1
+        w_out = (w_prev - kw) // sw + 1
+    _, h_in, w_in, c_in = padded.shape
 
     def dilate2d(img, dh, dw):
         """ 2D dilation of img """
@@ -63,6 +75,8 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
         for j in range(c_new):
             for k in range(c_prev):
                 dZ_d = dilate2d(dZ[i, :, :, j], sh, sw)
+                dZ_d = np.pad(dZ_d, ((0, max(0, h_out - dZ_d.shape[0])),
+                                     (0, max(0, w_out - dZ_d.shape[1]))))
                 fconv = conv2d(np.pad(dZ_d, fpad), W[::-1, ::-1, k, j], 1, 1)
                 offh = max(0, (fconv.shape[0] - h_prev) // 2)
                 offw = max(0, (fconv.shape[1] - w_prev) // 2)
