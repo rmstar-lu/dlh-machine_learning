@@ -78,8 +78,9 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
                 dZ_d = np.pad(dZ_d, ((0, max(0, h_out - dZ_d.shape[0])),
                                      (0, max(0, w_out - dZ_d.shape[1]))))
                 fconv = conv2d(np.pad(dZ_d, fpad), W[::-1, ::-1, k, j], 1, 1)
-                #offh = max(0, (fconv.shape[0] - h_prev) // 2)
-                #offw = max(0, (fconv.shape[1] - w_prev) // 2)
-                dA_prev[i, :, :, k] += fconv  #[offh:offh + h_prev, offw:offw + w_prev]
+                offh = max(0, (fconv.shape[0] - h_in) // 2)
+                offw = max(0, (fconv.shape[1] - w_in) // 2)
+                dA_prev[i, :, :, k] += fconv[offh:offh + h_in,
+                                             offw:offw + w_in]
                 dW[:, :, k, j] += conv2d(A_prev[i, :, :, k], dZ_d, 1, 1)
     return (dA_prev, dW, db)
