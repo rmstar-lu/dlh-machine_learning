@@ -40,11 +40,18 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
     kh, kw, _, _ = W.shape
     sh, sw = stride
     if padding == "same":
-        assert (h_new, w_new) == (h_prev, w_prev)
+        h_out, w_out = h_prev, w_prev
+        ph = np.array(divmod(sh * (h_prev - 1) - h_prev + kh, 2))
+        pw = np.array(divmod(sw * (w_prev - 1) - w_prev + kw, 2))
+        ph[1] += ph[0]
+        pw[1] += pw[0]
+        padded = np.pad(A_prev, ((0, 0), ph, pw, (0, 0)))
     else:
+        padded = A_prev
         h_out = (h_prev - kh) // sh + 1
         w_out = (w_prev - kw) // sw + 1
-        assert (h_new, w_new) == (h_out, w_out)
+    _, h_in, w_in, c_in = padded.shape
+    assert (h_new, w_new) == (h_out, w_out)
 
     def dilate2d(img, dh, dw):
         """ 2D dilation of img """
@@ -62,17 +69,33 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
 
     # calculate (dL_)dA_prev, (dL_)dW and (dL_)db
     dA_prev = np.zeros_like(A_prev)
-    ph = np.array(divmod(sh * (h_prev - h_new) + kh - 1, 2))
-    pw = np.array(divmod(sw * (w_prev - w_new) + kw - 1, 2))
+    ph = np.array(divmod(h_in - sh * (h_out - 1) + kh - 2, 2))
+    pw = np.array(divmod(w_in - sw * (w_out - 1) + kw - 2, 2))
     ph[1] += ph[0]
     pw[1] += pw[0]
+
+    print("prev:", h_prev, w_prev)
+    print("new:", h_new, w_new)
+    print("in:", h_in, w_in)
+    print("out:", h_out, w_out)
+    print("kernel:", kh, kw)
+    print("strides:", sh, sw)
+    print("padding:", ph, pw)
     dW = np.zeros_like(W)
     db = dZ.sum(axis=(0, 1, 2), keepdims=True)
     for i in range(m):
         for j in range(c_new):
-            for k in range(c_prev):
+            for k in range(c_in):
                 dZ_d = dilate2d(dZ[i, :, :, j], sh, sw)
-                dA_prev[i, :, :, k] += \
-                    conv2d(np.pad(dZ_d, (ph, pw)), W[::-1, ::-1, k, j], 1, 1)
-                dW[:, :, k, j] += conv2d(A_prev[i, :, :, k], dZ_d, 1, 1)
+                dZ_dp = np.pad(dZ_d, (ph, pw))
+                fconv = conv2d(dZ_dp, W[::-1, ::-1, k, j], 1, 1)
+                offh = (fconv.shape[0] - h_prev) // 2
+                offw = (fconv.shape[1] - w_prev) // 2
+                dA_prev[i, :, :, k] += fconv[offh:offh + h_prev,
+                                             offw:offw + w_prev]
+                conv = conv2d(np.pad(padded[i, :, :, k],
+                                     ((kh - 1, kh - 1),
+                                      (kw - 1, kw - 1))),
+                              dZ_dp, 1, 1)
+                dW[:, :, k, j] += conv
     return (dA_prev, dW, db)
