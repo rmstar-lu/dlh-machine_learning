@@ -73,14 +73,6 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
     pw = np.array(divmod(w_in - sw * (w_out - 1) + kw - 2, 2))
     ph[1] += ph[0]
     pw[1] += pw[0]
-
-    print("prev:", h_prev, w_prev)
-    print("new:", h_new, w_new)
-    print("in:", h_in, w_in)
-    print("out:", h_out, w_out)
-    print("kernel:", kh, kw)
-    print("strides:", sh, sw)
-    print("padding:", ph, pw)
     dW = np.zeros_like(W)
     db = dZ.sum(axis=(0, 1, 2), keepdims=True)
     for i in range(m):
