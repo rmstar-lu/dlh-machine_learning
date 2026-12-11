@@ -40,17 +40,11 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
     kh, kw, _, _ = W.shape
     sh, sw = stride
     if padding == "same":
-        ph = np.array(divmod(sh * (h_prev - 1) - h_prev + kh, 2))
-        pw = np.array(divmod(sw * (w_prev - 1) - w_prev + kw, 2))
-        ph[1] += ph[0]
-        pw[1] += pw[0]
-        padded = np.pad(A_prev, ((0, 0), ph, pw, (0, 0)))
-        h_out, w_out = h_prev, w_prev
+        assert (h_new, w_new) == (h_prev, w_prev)
     else:
-        padded = A_prev
         h_out = (h_prev - kh) // sh + 1
         w_out = (w_prev - kw) // sw + 1
-    _, h_in, w_in, c_in = padded.shape
+        assert (h_new, w_new) == (h_out, w_out)
 
     def dilate2d(img, dh, dw):
         """ 2D dilation of img """
@@ -68,19 +62,17 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
 
     # calculate (dL_)dA_prev, (dL_)dW and (dL_)db
     dA_prev = np.zeros_like(A_prev)
-    fpad = ((kh - 1, kh - 1), (kw - 1, kw - 1))
+    ph = np.array(divmod(sh * (h_prev - h_new) + kh - 1, 2))
+    pw = np.array(divmod(sw * (w_prev - w_new) + kw - 1, 2))
+    ph[1] += ph[0]
+    pw[1] += pw[0]
     dW = np.zeros_like(W)
     db = dZ.sum(axis=(0, 1, 2), keepdims=True)
     for i in range(m):
         for j in range(c_new):
             for k in range(c_prev):
                 dZ_d = dilate2d(dZ[i, :, :, j], sh, sw)
-                dZ_d = np.pad(dZ_d, ((0, max(0, h_out - dZ_d.shape[0])),
-                                     (0, max(0, w_out - dZ_d.shape[1]))))
-                fconv = conv2d(np.pad(dZ_d, fpad), W[::-1, ::-1, k, j], 1, 1)
-                offh = max(0, (fconv.shape[0] - h_in) // 2)
-                offw = max(0, (fconv.shape[1] - w_in) // 2)
-                dA_prev[i, :, :, k] += fconv[offh:offh + h_in,
-                                             offw:offw + w_in]
+                dA_prev[i, :, :, k] += \
+                    conv2d(np.pad(dZ_d, (ph, pw)), W[::-1, ::-1, k, j], 1, 1)
                 dW[:, :, k, j] += conv2d(A_prev[i, :, :, k], dZ_d, 1, 1)
     return (dA_prev, dW, db)
