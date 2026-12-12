@@ -69,25 +69,30 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
 
     # calculate (dL_)dA_prev, (dL_)dW and (dL_)db
     dA_prev = np.zeros_like(A_prev)
-    ph = np.array(divmod(h_in - sh * (h_out - 1) + kh - 2, 2))
-    pw = np.array(divmod(w_in - sw * (w_out - 1) + kw - 2, 2))
-    ph[1] += ph[0]
-    pw[1] += pw[0]
+    # Some rows and columns were never reached by the kernel.
+    # Add extra zeros to the bottom and right only.
+    r = (h_in - kh) % sh
+    c = (w_in - kw) % sw
+    ph = (kh - 1, kh - 1 + r)
+    pw = (kw - 1, kw - 1 + c)
     dW = np.zeros_like(W)
     db = dZ.sum(axis=(0, 1, 2), keepdims=True)
+
     for i in range(m):
         for j in range(c_new):
             for k in range(c_in):
                 dZ_d = dilate2d(dZ[i, :, :, j], sh, sw)
                 dZ_dp = np.pad(dZ_d, (ph, pw))
                 fconv = conv2d(dZ_dp, W[::-1, ::-1, k, j], 1, 1)
-                offh = (fconv.shape[0] - h_prev) // 2
-                offw = (fconv.shape[1] - w_prev) // 2
-                dA_prev[i, :, :, k] += fconv[offh:offh + h_prev,
-                                             offw:offw + w_prev]
-                conv = conv2d(np.pad(padded[i, :, :, k],
-                                     ((kh - 1, kh - 1),
-                                      (kw - 1, kw - 1))),
-                              dZ_dp, 1, 1)
+                # crop if too big (when padding = "same")
+                if fconv.shape[0] > h_prev:
+                    offh = (fconv.shape[0] - h_prev) // 2
+                    fconv = fconv[offh:offh + h_prev]
+                if fconv.shape[1] > w_prev:
+                    offw = (fconv.shape[1] - w_prev) // 2
+                    fconv = fconv[:, offw:offw + w_prev]
+                dA_prev[i, :, :, k] += fconv
+                conv = conv2d(padded[i, :, :, k],
+                              np.pad(dZ_d, ((0, r), (0, c))), 1, 1)
                 dW[:, :, k, j] += conv
     return (dA_prev, dW, db)
