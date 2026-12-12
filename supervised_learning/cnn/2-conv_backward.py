@@ -41,11 +41,11 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
     sh, sw = stride
     if padding == "same":
         h_out, w_out = h_prev, w_prev
-        ph = np.array(divmod(sh * (h_prev - 1) - h_prev + kh, 2))
-        pw = np.array(divmod(sw * (w_prev - 1) - w_prev + kw, 2))
-        ph[1] += ph[0]
-        pw[1] += pw[0]
-        padded = np.pad(A_prev, ((0, 0), ph, pw, (0, 0)))
+        fph = np.array(divmod(sh * (h_prev - 1) - h_prev + kh, 2))
+        fpw = np.array(divmod(sw * (w_prev - 1) - w_prev + kw, 2))
+        fph[1] += fph[0]
+        fpw[1] += fpw[0]
+        padded = np.pad(A_prev, ((0, 0), fph, fpw, (0, 0)))
     else:
         padded = A_prev
         h_out = (h_prev - kh) // sh + 1
@@ -61,7 +61,7 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
         return img_d
 
     def conv2d(img, filter, sh, sw):
-        """ 2D convolution of img with filter """
+        """ 2D convolution (actually cross-correlation) of img with filter """
         s = tuple(np.subtract(img.shape, filter.shape) + 1) + filter.shape
         as_strided = np.lib.stride_tricks.as_strided
         img_s = as_strided(img, shape=s, strides=img.strides * 2)[::sh, ::sw]
@@ -84,13 +84,10 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
                 dZ_d = dilate2d(dZ[i, :, :, j], sh, sw)
                 dZ_dp = np.pad(dZ_d, (ph, pw))
                 fconv = conv2d(dZ_dp, W[::-1, ::-1, k, j], 1, 1)
-                # crop if too big (when padding = "same")
-                if fconv.shape[0] > h_prev:
-                    offh = (fconv.shape[0] - h_prev) // 2
-                    fconv = fconv[offh:offh + h_prev]
-                if fconv.shape[1] > w_prev:
-                    offw = (fconv.shape[1] - w_prev) // 2
-                    fconv = fconv[:, offw:offw + w_prev]
+                # crop the forward padding when padding = "same"
+                if padding == "same":
+                    fconv = fconv[fph[0]:fph[0] + h_prev,
+                                  fpw[0]:fpw[0] + w_prev]
                 dA_prev[i, :, :, k] += fconv
                 conv = conv2d(padded[i, :, :, k],
                               np.pad(dZ_d, ((0, r), (0, c))), 1, 1)
