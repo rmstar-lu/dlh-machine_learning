@@ -41,8 +41,8 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
     sh, sw = stride
     if padding == "same":
         h_out, w_out = h_prev, w_prev
-        fph = np.array(divmod(sh * (h_prev - 1) - h_prev + kh, 2))
-        fpw = np.array(divmod(sw * (w_prev - 1) - w_prev + kw, 2))
+        fph = np.array(divmod(sh * (h_prev - 1) - h_prev + kh + 1, 2))
+        fpw = np.array(divmod(sw * (w_prev - 1) - w_prev + kw + 1, 2))
         fph[1] += fph[0]
         fpw[1] += fpw[0]
         padded = np.pad(A_prev, ((0, 0), fph, fpw, (0, 0)))
@@ -71,8 +71,8 @@ def conv_backward(dZ, A_prev, W, b, padding="same", stride=(1, 1)):
     dA_prev = np.zeros_like(A_prev)
     # Some rows and columns were never reached by the kernel.
     # Add extra zeros to the bottom and right only.
-    r = (h_in - kh) % sh
-    c = (w_in - kw) % sw
+    r = h_in - kh - sh * (h_out - 1)
+    c = w_in - kw - sw * (w_out - 1)
     ph = (kh - 1, kh - 1 + r)
     pw = (kw - 1, kw - 1 + c)
     dW = np.zeros_like(W)
