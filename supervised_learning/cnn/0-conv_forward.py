@@ -35,8 +35,8 @@ def conv_forward(A_prev, W, b, activation, padding="same", stride=(1, 1)):
     kh, kw, _, c_new = W.shape
     sh, sw = stride
     if padding == "same":
-        ph = np.array(divmod(sh * (h_prev - 1) - h_prev + kh, 2))
-        pw = np.array(divmod(sw * (w_prev - 1) - w_prev + kw, 2))
+        ph = np.array(divmod(sh * (h_prev - 1) - h_prev + kh + 1, 2))
+        pw = np.array(divmod(sw * (w_prev - 1) - w_prev + kw + 1, 2))
         ph[1] += ph[0]
         pw[1] += pw[0]
         padded = np.pad(A_prev, ((0, 0), ph, pw, (0, 0)))
