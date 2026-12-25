@@ -24,3 +24,8 @@ L2 regularization cost, Dropout, early stopping
 ## CNN
 
 Convolutional neural networks
+
+## Deep CNNs
+
+Identity block, projection block, ResNet-50
+
