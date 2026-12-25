@@ -24,22 +24,25 @@ def identity_block(A_prev, filters):
     F11, F3, F12 = filters
     he_normal0 = K.initializers.HeNormal(seed=0)
     A = shortcut = A_prev
-    A = K.layers.Conv2D(filters=F11,
-            kernel_size=(1, 1),
-            kernel_initializer=he_normal0,
+    A = K.layers.Conv2D(
+        filters=F11,
+        kernel_size=(1, 1),
+        kernel_initializer=he_normal0,
     )(A)
     A = K.layers.BatchNormalization()(A)
     A = K.layers.Activation(activation="relu")(A)
-    A = K.layers.Conv2D(filters=F3,
-            kernel_size=(3, 3),
-            padding="same",
-            kernel_initializer=he_normal0,
+    A = K.layers.Conv2D(
+        filters=F3,
+        kernel_size=(3, 3),
+        padding="same",
+        kernel_initializer=he_normal0,
     )(A)
     A = K.layers.BatchNormalization()(A)
     A = K.layers.Activation(activation="relu")(A)
-    A = K.layers.Conv2D(filters=F12,
-            kernel_size=(1, 1),
-            kernel_initializer=he_normal0,
+    A = K.layers.Conv2D(
+        filters=F12,
+        kernel_size=(1, 1),
+        kernel_initializer=he_normal0,
     )(A)
     A = K.layers.BatchNormalization()(A)
     A = K.layers.Add()([A, shortcut])
