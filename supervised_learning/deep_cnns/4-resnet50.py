@@ -61,7 +61,9 @@ def resnet50():
         Y = identity_block(Y, (512, 512, 2048))
 
     # global avg pool, output size=2048
-    Y = K.layers.GlobalAveragePooling2D(keepdims=True)(Y)
+    Y = K.layers.AveragePooling2D(
+        pool_size=(7, 7),
+    )(Y)
 
     # FC layer
     Y = K.layers.Dense(
