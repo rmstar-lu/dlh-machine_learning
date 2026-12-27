@@ -21,3 +21,7 @@ A function that builds a projection block as described in [Deep Residual Learnin
 
 A function that builds the ResNet-50 architecture as described in [Deep Residual Learning for Image Recognition (2015)](:https://arxiv.org/pdf/1512.03385)
 
+## `5-dense_block.py`
+
+A function that builds a dense block as described in [Densely Connected Convolutional Networks (Huang et al., 2018)](:https://arxiv.org/pdf/1608.06993)
+
