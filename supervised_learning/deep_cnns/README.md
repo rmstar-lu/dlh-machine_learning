@@ -5,6 +5,10 @@
 
 A function that builds an inception block as described in [Going deeper with convolutions (Szegedy et al. 2014)](:https://arxiv.org/pdf/1409.4842)
 
+## `1-inception_network.py`
+
+A function that builds the inception network as described in [Going deeper with convolutions (Szegedy et al. 2014)](:https://arxiv.org/pdf/1409.4842)
+
 ## `2-identity_block.py`
 
 A function that builds an identity block as described in [Deep Residual Learning for Image Recognition (2015)](:https://arxiv.org/pdf/1512.03385)
