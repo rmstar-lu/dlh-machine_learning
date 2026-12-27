@@ -29,3 +29,7 @@ A function that builds a dense block as described in [Densely Connected Convolut
 
 A function that builds a transition layer as described in [Densely Connected Convolutional Networks (Huang et al., 2018)](:https://arxiv.org/pdf/1608.06993)
 
+## `7-densenet121.py`
+
+A function that builds the Dense-Net121 architecture as described in [Densely Connected Convolutional Networks (Huang et al., 2018)](:https://arxiv.org/pdf/1608.06993)
+
